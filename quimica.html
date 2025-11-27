@@ -1,0 +1,527 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jogo Químico — 15 Níveis (Revisado)</title>
+  <meta name="description"
+    content="Jogo educacional sobre pH e reações químicas — 15 níveis, som, animações e modo escuro." />
+  <style>
+    :root {
+      --bg: linear-gradient(180deg, #cfe9ff, #eef8ff);
+      --card: #ffffff;
+      --muted: #6b7280;
+      --accent: #0b69ff;
+      --glass: rgba(255, 255, 255, 0.6);
+      --radius: 12px;
+      --shadow: 0 6px 18px rgba(6, 21, 65, 0.08);
+      --font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+      --success: #16a34a;
+      --danger: #dc2626;
+    }
+
+    [data-theme='dark'] {
+      --bg: linear-gradient(180deg, #0b1020, #0f1724);
+      --card: #0b1220;
+      --muted: #9ca3af;
+      --accent: #4f8cff;
+      --glass: rgba(255, 255, 255, 0.03);
+      --shadow: 0 6px 24px rgba(2, 6, 23, 0.7);
+      color: #e6eef8;
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html,
+    body {
+      height: 100%;
+      margin: 0;
+      font-family: var(--font-family);
+      background: var(--bg);
+      color: inherit
+    }
+
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 20px;
+      background: linear-gradient(90deg, var(--accent), #0072ff);
+      color: #fff
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.15rem
+    }
+
+    .controls {
+      display: flex;
+      gap: 10px;
+      align-items: center
+    }
+
+    .btn {
+      background: var(--card);
+      color: inherit;
+      padding: 8px 12px;
+      border-radius: 10px;
+      border: none;
+      cursor: pointer;
+      box-shadow: var(--shadow)
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 20px auto;
+      padding: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr 320px;
+      gap: 18px
+    }
+
+    @media (max-width:1000px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--card);
+      padding: 14px;
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow: hidden
+    }
+
+    h2 {
+      margin: 0 0 10px 0;
+      font-size: 1.05rem
+    }
+
+    /* Reagentes */
+    #listaReagentes {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+      gap: 10px
+    }
+
+    .reagente {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--glass);
+      border: 1px solid rgba(0, 0, 0, 0.03);
+      cursor: grab;
+      user-select: none;
+      display: flex;
+      gap: 8px;
+      align-items: center
+    }
+
+    .reagente:active {
+      cursor: grabbing
+    }
+
+    .reagente svg {
+      width: 36px;
+      height: 36px;
+      flex-shrink: 0
+    }
+
+    .reagente .meta {
+      font-size: 0.9rem
+    }
+
+    .reagente small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.78rem
+    }
+
+    /* Béquer */
+    #bequerArea {
+      height: 260px;
+      border-radius: 14px;
+      border: 3px solid rgba(255, 255, 255, 0.2);
+      position: relative;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.04));
+      overflow: hidden
+    }
+
+    #bequerInner {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column
+    }
+
+    #liquido {
+      height: 0;
+      background: lightgreen;
+      width: 100%;
+      transition: height 0.4s ease, background 0.4s ease
+    }
+
+    #bolhas {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 100%;
+      pointer-events: none
+    }
+
+    .bubble {
+      position: absolute;
+      border-radius: 50%;
+      opacity: 0.8;
+      animation: rise 4s linear infinite
+    }
+
+    @keyframes rise {
+      0% {
+        transform: translateY(0);
+        opacity: 0.9
+      }
+
+      100% {
+        transform: translateY(-220px);
+        opacity: 0
+      }
+    }
+
+    .bequer-info {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-top: 10px;
+      flex-wrap: wrap
+    }
+
+    .level {
+      font-weight: 600
+    }
+
+    .message {
+      background: var(--glass);
+      padding: 8px;
+      border-radius: 8px;
+      font-weight: 600
+    }
+
+    /* Painel lateral */
+    .painel .stat {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px dashed rgba(0, 0, 0, 0.04)
+    }
+
+    .achievements {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px
+    }
+
+    .ach {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      padding: 8px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent)
+    }
+
+    footer {
+      text-align: center;
+      padding: 12px;
+      color: var(--muted)
+    }
+
+    /* Toast */
+    #toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--card);
+      padding: 10px;
+      border-radius: 10px;
+      box-shadow: var(--shadow);
+      display: none
+    }
+
+    /* Small tweaks */
+    .controls .toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px
+    }
+
+    .hidden {
+      display: none
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h1>Jogo Químico — 15 Níveis</h1>
+    <div class="controls">
+      <div class="toggle">
+        <label for="darkToggle" style="font-size:0.9rem;color:rgba(255,255,255,0.92)">Modo escuro</label>
+        <input id="darkToggle" type="checkbox" aria-label="Alternar modo escuro">
+      </div>
+      <button id="resetBtn" class="btn" title="Reiniciar jogo">Reiniciar</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card">
+      <h2>Reagentes</h2>
+      <div id="listaReagentes" aria-live="polite"></div>
+      <p style="margin-top:10px;color:var(--muted);font-size:0.85rem">Arraste para o béquer. Reagentes possuem tipo,
+        força e descrições curtas.</p>
+    </section>
+
+    <section class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <h2>Béquer</h2>
+        <div class="level" id="nivelAtual">Nível 1: Neutra (pH 7)</div>
+      </div>
+
+      <div id="bequerArea" ondrop="drop(event)" ondragover="allowDrop(event)" aria-label="Área do béquer">
+        <div id="bequerInner">
+          <div id="liquido"></div>
+          <div id="bolhas"></div>
+        </div>
+      </div>
+
+      <div class="bequer-info">
+        <div><strong>pH atual:</strong> <span id="phValor">7.00</span></div>
+        <div class="message" id="mensagem">Arraste reagentes e clique em Reagir!</div>
+      </div>
+
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn" id="btnReagir">Reagir</button>
+        <button class="btn" id="btnEsvaziar">Esvaziar</button>
+        <button class="btn" id="btnBolhas">+ Bolhas</button>
+      </div>
+
+    </section>
+
+    <aside class="card painel">
+      <h2>Painel</h2>
+      <div class="stat"><span>Pontos</span><strong id="pontos">0</strong></div>
+      <div class="stat"><span>Reagentes no béquer</span><strong id="countBequer">0</strong></div>
+
+      <h3 style="margin-top:12px">Conquistas</h3>
+      <div class="achievements" id="achievements">
+        <!-- preenchido dinamicamente -->
+      </div>
+
+    </aside>
+  </main>
+
+  <footer>Feito por Nicolas Santos, Lucas Ravizza, Murilo Mucha, Brayan Alves</footer>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Sons locais (opcionais) -->
+  <audio id="somSucesso"
+    src="https://cdn.pixabay.com/download/audio/2021/09/01/audio_62b1e37f1a.mp3?filename=correct-2-46134.mp3"></audio>
+  <audio id="somErro"
+    src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_6a3e5648e3.mp3?filename=error-126627.mp3"></audio>
+  <audio id="somClick"
+    src="https://cdn.pixabay.com/download/audio/2022/03/15/audio_93236df6e3.mp3?filename=click-124467.mp3"></audio>
+
+  <script>
+    // Dados revisados e validados
+    const reagentes = [
+      { id: 'hcl', nome: 'HCl', tipo: 'acid', forca: 1.0, desc: 'Ácido forte' },
+      { id: 'h2so4', nome: 'H₂SO₄', tipo: 'acid', forca: 2.0, desc: 'Ácido forte (dihidrato)' },
+      { id: 'ch3cooh', nome: 'CH₃COOH', tipo: 'acid', forca: 0.3, desc: 'Ácido acético (fraco)' },
+      { id: 'naoh', nome: 'NaOH', tipo: 'base', forca: 1.0, desc: 'Base forte' },
+      { id: 'nh3', nome: 'NH₃', tipo: 'base', forca: 0.3, desc: 'Base fraca' },
+      { id: 'h2o', nome: 'H₂O', tipo: 'neutral', forca: 0, desc: 'Água' },
+      { id: 'na', nome: 'Na', tipo: 'reactive_metal', forca: 1.5, desc: 'Metal reativo com água' },
+      { id: 'cl2', nome: 'Cl₂', tipo: 'oxidant', forca: 1.0, desc: 'Oxidante gasoso' },
+      { id: 'o2', nome: 'O₂', tipo: 'oxidant', forca: 0.8, desc: 'Suporta combustão' },
+      { id: 'fe', nome: 'Fe', tipo: 'metal', forca: 0.6, desc: 'Metal que reage com ácidos' },
+      { id: 'agno3', nome: 'AgNO₃', tipo: 'salt', forca: 0.2, desc: 'Forma precipitados com haletos' },
+      { id: 'nacl', nome: 'NaCl', tipo: 'salt', forca: 0.1, desc: 'Sal neutro' },
+      { id: 'baoh2', nome: 'Ba(OH)₂', tipo: 'base', forca: 1.2, desc: 'Base forte (tetravalente)' },
+      { id: 'co2', nome: 'CO₂', tipo: 'acid', forca: 0.5, desc: 'Forma ácido carbônico em água' },
+      { id: 'h2', nome: 'H₂', tipo: 'gas', forca: 0, desc: 'Gás inflamável' }
+    ];
+
+    // Estado do jogo
+    let bequer = [];
+    let pontos = 0;
+    let nivel = 1;
+
+    const niveis = [
+      { alvo: [6.5, 7.5], nome: "Neutra" },
+      { alvo: [1, 3], nome: "Ácida forte" },
+      { alvo: [4, 6], nome: "Ácida fraca" },
+      { alvo: [8, 10], nome: "Básica fraca" },
+      { alvo: [11, 13], nome: "Básica forte" },
+      { alvo: [6, 8], nome: "Solução tampão" },
+      { alvo: [2, 6], nome: "Precipitação controlada" },
+      { alvo: [7, 7.5], nome: "Neutralização total" },
+      { alvo: [4, 8], nome: "Reação oxirredução" },
+      { alvo: [3, 5], nome: "Reação exotérmica" },
+      { alvo: [9, 11], nome: "Combustão" },
+      { alvo: [7, 8], nome: "Solução saturada" },
+      { alvo: [5, 7], nome: "Solução salina" },
+      { alvo: [6, 9], nome: "Reação reversível" },
+      { alvo: [7, 7], nome: "Solução final perfeita" }
+    ];
+
+    // Conquistas (exemplo)
+    const listaAch = [
+      { id: 'primeira', title: 'Primeira reação', desc: 'Complete o primeiro nível', unlocked: false },
+      { id: 'safe', title: 'Cauteloso', desc: 'Use água antes de reagir 3 vezes', unlocked: false },
+      { id: 'booms', title: 'Explosão controlada', desc: 'Reaja com metal e água (perigoso!)', unlocked: false }
+    ];
+
+    // DOM refs
+    const listaEl = document.getElementById('listaReagentes');
+    const phEl = document.getElementById('phValor');
+    const liqEl = document.getElementById('liquido');
+    const mensEl = document.getElementById('mensagem');
+    const pontosEl = document.getElementById('pontos');
+    const nivelEl = document.getElementById('nivelAtual');
+    const countBequerEl = document.getElementById('countBequer');
+    const achievementsEl = document.getElementById('achievements');
+    const toastEl = document.getElementById('toast');
+
+    // Inicialização
+    function init() {
+      renderReagentes();
+      renderAchievements();
+      atualizarPH();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      document.getElementById('btnReagir').addEventListener('click', reagir);
+      document.getElementById('btnEsvaziar').addEventListener('click', esvaziar);
+      document.getElementById('btnBolhas').addEventListener('click', () => gerarBolhas(10));
+      document.getElementById('resetBtn').addEventListener('click', resetarJogo);
+      document.getElementById('darkToggle').addEventListener('change', toggleDark);
+    }
+
+    function toggleDark(e) {
+      if (e.target.checked) document.documentElement.setAttribute('data-theme', 'dark');
+      else document.documentElement.removeAttribute('data-theme');
+    }
+
+    function renderReagentes() {
+      listaEl.innerHTML = '';
+      reagentes.forEach(r => {
+        const el = document.createElement('div');
+        el.className = 'reagente';
+        el.draggable = true;
+        el.ondragstart = ev => drag(ev, r.id);
+        el.innerHTML = `\n          <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">\n            <circle cx="12" cy="8" r="3" fill="rgba(11,105,255,0.12)" stroke="var(--accent)"/>\n            <rect x="6" y="11" width="12" height="8" rx="2" fill="rgba(11,105,255,0.06)" stroke="rgba(0,0,0,0.06)"/>\n          </svg>\n          <div class=\"meta\">\n            <strong>${r.nome}</strong>\n            <small>${r.desc}</small>\n          </div>`;
+        listaEl.appendChild(el);
+      });
+    }
+
+    function renderAchievements() {
+      achievementsEl.innerHTML = '';
+      listaAch.forEach(a => {
+        const d = document.createElement('div');
+        d.className = 'ach';
+        d.id = 'ach-' + a.id;
+        d.innerHTML = `<svg width=28 height=28 viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'><circle cx=12 cy=12 r=10 stroke='rgba(0,0,0,0.06)' fill='transparent'/></svg><div><strong>${a.title}</strong><br><small style='color:var(--muted)'>${a.desc}</small></div>`;
+        if (a.unlocked) d.style.opacity = 1; else d.style.opacity = 0.45;
+        achievementsEl.appendChild(d);
+      });
+    }
+
+    // Drag & drop
+    function drag(ev, id) { ev.dataTransfer.setData('text/plain', id); play('click'); }
+    function allowDrop(ev) { ev.preventDefault(); }
+    function drop(ev) { ev.preventDefault(); const id = ev.dataTransfer.getData('text/plain'); const r = reagentes.find(x => x.id === id); if (r) { bequer.push(r); atualizarMensagem(`${r.nome} adicionado.`); atualizarPH(); atualizarContadores(); } }
+
+    // PH estimation (simples) — verificado
+    function estimarPH(lista) {
+      if (!lista || lista.length === 0) return 7;
+      let acido = 0, base = 0;
+      lista.forEach(r => {
+        if (['acid', 'oxidant'].includes(r.tipo)) acido += r.forca || 0;
+        if (['base'].includes(r.tipo)) base += r.forca || 0;
+        // metais reativos aumentam basicidade localmente ao reagirem com água — modelagem simples:
+        if (r.tipo === 'reactive_metal') base += (r.forca || 0) * 0.7;
+      });
+      const net = acido - base;
+      if (Math.abs(net) < 0.03) return 7;
+      if (net > 0) return Math.max(0, (7 - net * 3));
+      return Math.min(14, (7 + Math.abs(net) * 3));
+    }
+
+    function atualizarPH() {
+      const ph = estimarPH(bequer);
+      phEl.innerText = ph.toFixed(2);
+      liqEl.style.height = Math.min(220, Math.max(6, bequer.length * 14)) + 'px';
+      // cores melhores
+      if (ph <= 2.5) liqEl.style.background = 'linear-gradient(180deg,#ff5b5b,#ff1f1f)';
+      else if (ph < 7) liqEl.style.background = 'linear-gradient(180deg,#ffb46b,#ff8a00)';
+      else if (Math.abs(ph - 7) < 0.05) liqEl.style.background = 'linear-gradient(180deg,#9fffa8,#3fd56a)';
+      else if (ph <= 10) liqEl.style.background = 'linear-gradient(180deg,#7fe6ff,#2fb7ff)';
+      else liqEl.style.background = 'linear-gradient(180deg,#caa6ff,#8e47ff)';
+      atualizarContadores();
+    }
+
+    function atualizarContadores() {
+      pontosEl.innerText = pontos;
+      countBequerEl.innerText = bequer.length;
+    }
+
+    function atualizarMensagem(txt) { mensEl.innerText = txt; showToast(txt); }
+
+    function reagir() {
+      const ph = estimarPH(bequer);
+      const obj = niveis[nivel - 1];
+      const sucesso = ph >= obj.alvo[0] && ph <= obj.alvo[1];
+      if (sucesso) { pontos += 100; play('success'); atualizarMensagem(`✅ Sucesso! ${obj.nome} — pH ${ph.toFixed(2)}`); desbloquear('primeira'); proximoNivel(); }
+      else { pontos = Math.max(0, pontos - 20); play('error'); atualizarMensagem(`❌ pH incorreto (${ph.toFixed(2)}). Objetivo: ${obj.nome}`); }
+      atualizarContadores();
+    }
+
+    function proximoNivel() { nivel++; if (nivel > niveis.length) { atualizarMensagem('🏆 Você completou todos os 15 níveis!'); nivel = niveis.length; return; } const obj = niveis[nivel - 1]; nivelEl.innerText = `Nível ${nivel}: ${obj.nome}`; bequer = []; atualizarPH(); }
+
+    function esvaziar() { bequer = []; atualizarMensagem('Béquer limpo.'); atualizarPH(); }
+
+    function resetarJogo() { if (confirm('Reiniciar jogo?')) { bequer = []; pontos = 0; nivel = 1; nivelEl.innerText = 'Nível 1: Neutra (pH 7)'; atualizarPH(); renderAchievements(); atualizarContadores(); atualizarMensagem('Jogo reiniciado.'); } }
+
+    // Bolhas (animação rápida)
+    function gerarBolhas(n = 8) { const bolhas = document.getElementById('bolhas'); for (let i = 0; i < n; i++) { const b = document.createElement('div'); b.className = 'bubble'; const size = Math.random() * 18 + 8; b.style.width = size + 'px'; b.style.height = size + 'px'; b.style.left = (Math.random() * 90) + '%'; b.style.bottom = (Math.random() * 10) + 'px'; b.style.background = 'rgba(255,255,255,0.6)'; b.style.animationDuration = (3 + Math.random() * 3) + 's'; bolhas.appendChild(b); setTimeout(() => b.remove(), 5000); } }
+
+    // Conquistas simples
+    function desbloquear(id) { const a = listaAch.find(x => x.id === id); if (a && !a.unlocked) { a.unlocked = true; document.getElementById('ach-' + id).style.opacity = 1; showToast('Conquista: ' + a.title); } }
+
+    // Sons
+    function play(kind) { try { if (kind === 'success') document.getElementById('somSucesso').play(); else if (kind === 'error') document.getElementById('somErro').play(); else document.getElementById('somClick').play(); } catch (e) { } }
+
+    // Toast
+    function showToast(msg) { toastEl.innerText = msg; toastEl.style.display = 'block'; setTimeout(() => toastEl.style.display = 'none', 2200); }
+
+    // Validações e correções — checar inconsistências
+    function validarReagentes() { // exemplo de validação
+      const ids = new Set();
+      for (const r of reagentes) { if (ids.has(r.id)) console.warn('ID duplicado:', r.id); ids.add(r.id); }
+    }
+
+    // Inicializa
+    validarReagentes(); init();
+
+  </script>
+</body>
+
+</html>
